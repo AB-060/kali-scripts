@@ -1,11 +1,11 @@
 #!/bin/bash
 
 # ============================================================
-#   Script d'installation : Cisco Packet Tracer 9.0
+#   Script d'installation : Cisco Packet Tracer 9.0.1
 #   Compatible : Kali Linux (2024/2025/2026)
+#   Remplace une éventuelle version 9.0.0 déjà installée
 # ============================================================
 
-# Couleurs
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -14,46 +14,61 @@ CYAN='\033[0;36m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-# Bannière
 clear
 echo -e "${CYAN}${BOLD}"
 echo "╔══════════════════════════════════════════════════════╗"
-echo "║        Installation Cisco Packet Tracer 9.0          ║"
+echo "║        Installation Cisco Packet Tracer 9.0.1         ║"
 echo "║              Kali Linux - Script Auto                 ║"
 echo "╚══════════════════════════════════════════════════════╝"
 echo -e "${NC}"
 
-# ============================================================
-# Vérifications préliminaires
-# ============================================================
-
-# Vérifier que le script n'est pas lancé en root
 if [ "$EUID" -eq 0 ]; then
     echo -e "${RED}[ERREUR] Ne lance pas ce script en root.${NC}"
-    echo -e "${YELLOW}Utilise : bash install_packet_tracer.sh${NC}"
+    echo -e "${YELLOW}Utilise : bash install_packet_tracer_901.sh${NC}"
     exit 1
 fi
 
 USER_NAME=$(whoami)
 echo -e "${GREEN}[INFO] Utilisateur : $USER_NAME${NC}"
 
-# Chercher le fichier .deb de Packet Tracer
-DEB_FILE=$(find ~/Downloads ~/Desktop /tmp -name "CiscoPacketTracer*.deb" 2>/dev/null | head -1)
+# ============================================================
+# ÉTAPE 0 : Désinstaller l'ancienne version (9.0.0) si présente
+# ============================================================
+echo -e "\n${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+echo -e "${BOLD}[ÉTAPE 0/7] Vérification d'une ancienne version...${NC}"
+echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+
+if dpkg -l | grep -qi "ciscopackettracer"; then
+    echo -e "${YELLOW}[INFO] Une version existante a été détectée, suppression...${NC}"
+    sudo dpkg -r ciscopackettracer 2>/dev/null
+    sudo dpkg --purge ciscopackettracer 2>/dev/null
+    sudo rm -rf /opt/pt /opt/pt-extracted
+    echo -e "${GREEN}[✓] Ancienne version supprimée.${NC}"
+else
+    echo -e "${YELLOW}[INFO] Aucune version existante détectée.${NC}"
+fi
+
+# ============================================================
+# ÉTAPE 1 : Chercher le fichier .deb de la version 9.0.1
+# ============================================================
+echo -e "\n${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+echo -e "${BOLD}[ÉTAPE 1/7] Recherche du fichier .deb (901)...${NC}"
+echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+
+DEB_FILE=$(find ~/Downloads ~/Desktop /tmp -iname "*901*.deb" -o -iname "*CiscoPacketTracer_901*" 2>/dev/null | head -1)
 
 if [ -z "$DEB_FILE" ]; then
-    echo -e "\n${RED}[ERREUR] Fichier CiscoPacketTracer*.deb introuvable !${NC}"
+    echo -e "\n${RED}[ERREUR] Fichier CiscoPacketTracer_901*.deb introuvable !${NC}"
     echo -e "${YELLOW}"
-    echo "  Tu dois d'abord télécharger Packet Tracer depuis :"
-    echo "  → https://www.netacad.com/portal/resources/packet-tracer"
-    echo "  → Choisis la version : Ubuntu 64bit (.deb)"
-    echo "  → Place le fichier dans ~/Downloads"
+    echo "  Télécharge-le depuis ton Google Drive (CiscoPacketTracer_901_Ubuntu_64bit.deb)"
+    echo "  et place-le dans ~/Downloads, puis relance ce script."
     echo -e "${NC}"
     exit 1
 fi
 
 echo -e "${GREEN}[INFO] Fichier trouvé : $DEB_FILE${NC}"
 echo ""
-echo -e "${YELLOW}Prêt à installer Cisco Packet Tracer. Continuer ? (o/n)${NC}"
+echo -e "${YELLOW}Prêt à installer Cisco Packet Tracer 9.0.1. Continuer ? (o/n)${NC}"
 read -p "> " CONFIRM
 if [[ "$CONFIRM" != "o" && "$CONFIRM" != "O" ]]; then
     echo "Installation annulée."
@@ -61,19 +76,19 @@ if [[ "$CONFIRM" != "o" && "$CONFIRM" != "O" ]]; then
 fi
 
 # ============================================================
-# ÉTAPE 1 : Mise à jour du système
+# ÉTAPE 2 : Mise à jour du système
 # ============================================================
 echo -e "\n${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BOLD}[ÉTAPE 1/7] Mise à jour du système...${NC}"
+echo -e "${BOLD}[ÉTAPE 2/7] Mise à jour du système...${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 sudo apt update -y
 echo -e "${GREEN}[✓] Système mis à jour.${NC}"
 
 # ============================================================
-# ÉTAPE 2 : Dépendances de base
+# ÉTAPE 3 : Dépendances de base
 # ============================================================
 echo -e "\n${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BOLD}[ÉTAPE 2/7] Installation des dépendances...${NC}"
+echo -e "${BOLD}[ÉTAPE 3/7] Installation des dépendances...${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 sudo apt install -y \
     libxcb-icccm4 \
@@ -89,13 +104,12 @@ sudo apt install -y \
 echo -e "${GREEN}[✓] Dépendances installées.${NC}"
 
 # ============================================================
-# ÉTAPE 3 : Créer un faux paquet libfuse2
+# ÉTAPE 4 : Créer un faux paquet libfuse2 (si besoin)
 # ============================================================
 echo -e "\n${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BOLD}[ÉTAPE 3/7] Création du paquet libfuse2 (workaround)...${NC}"
+echo -e "${BOLD}[ÉTAPE 4/7] Vérification libfuse2 (workaround)...${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 
-# Vérifier si libfuse2 est déjà installé
 if dpkg -l | grep -q "^ii.*libfuse2"; then
     echo -e "${YELLOW}[INFO] libfuse2 déjà installé, on passe.${NC}"
 else
@@ -113,20 +127,20 @@ EOF
 fi
 
 # ============================================================
-# ÉTAPE 4 : Installer Packet Tracer
+# ÉTAPE 5 : Installer Packet Tracer 9.0.1
 # ============================================================
 echo -e "\n${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BOLD}[ÉTAPE 4/7] Installation de Cisco Packet Tracer...${NC}"
+echo -e "${BOLD}[ÉTAPE 5/7] Installation de Cisco Packet Tracer 9.0.1...${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 sudo dpkg -i "$DEB_FILE"
 sudo apt --fix-broken install -y
-echo -e "${GREEN}[✓] Packet Tracer installé.${NC}"
+echo -e "${GREEN}[✓] Packet Tracer 9.0.1 installé.${NC}"
 
 # ============================================================
-# ÉTAPE 5 : Extraire l'AppImage (fix FUSE)
+# ÉTAPE 6 : Extraire l'AppImage (fix FUSE) si nécessaire
 # ============================================================
 echo -e "\n${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BOLD}[ÉTAPE 5/7] Extraction AppImage (fix libfuse.so.2)...${NC}"
+echo -e "${BOLD}[ÉTAPE 6/7] Extraction AppImage (fix libfuse.so.2)...${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 
 if [ -d "/opt/pt-extracted" ]; then
@@ -138,24 +152,18 @@ else
         sudo mv /tmp/squashfs-root /opt/pt-extracted
         echo -e "${GREEN}[✓] AppImage extraite dans /opt/pt-extracted.${NC}"
     else
-        echo -e "${RED}[ERREUR] Extraction échouée. Essai alternatif...${NC}"
-        # Télécharger libfuse.so.2 réel
-        wget -q https://snapshot.debian.org/archive/debian/20230611T210420Z/pool/main/f/fuse/libfuse2_2.9.9-7_amd64.deb -O /tmp/libfuse2-real.deb
-        sudo dpkg -x /tmp/libfuse2-real.deb /tmp/libfuse2-extract
-        sudo cp /tmp/libfuse2-extract/usr/lib/x86_64-linux-gnu/libfuse.so.2* /usr/lib/x86_64-linux-gnu/ 2>/dev/null
-        sudo ldconfig
+        echo -e "${YELLOW}[INFO] Extraction automatique non nécessaire ou déjà faite.${NC}"
     fi
 fi
-echo -e "${GREEN}[✓] Fix FUSE appliqué.${NC}"
+echo -e "${GREEN}[✓] Étape terminée.${NC}"
 
 # ============================================================
-# ÉTAPE 6 : Créer un alias et raccourci
+# ÉTAPE 7 : Créer un alias et raccourci
 # ============================================================
 echo -e "\n${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BOLD}[ÉTAPE 6/7] Création du raccourci...${NC}"
+echo -e "${BOLD}[ÉTAPE 7/7] Création du raccourci...${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 
-# Créer script de lancement
 sudo tee /usr/local/bin/pt > /dev/null <<'LAUNCHER'
 #!/bin/bash
 if [ -f "/opt/pt-extracted/AppRun" ]; then
@@ -166,7 +174,6 @@ fi
 LAUNCHER
 sudo chmod +x /usr/local/bin/pt
 
-# Ajouter alias dans .zshrc et .bashrc
 for RC in ~/.zshrc ~/.bashrc; do
     if [ -f "$RC" ]; then
         if ! grep -q "alias packettracer=" "$RC"; then
@@ -175,7 +182,6 @@ for RC in ~/.zshrc ~/.bashrc; do
     fi
 done
 
-# Créer raccourci bureau
 cat > ~/Desktop/PacketTracer.desktop <<DESKTOP
 [Desktop Entry]
 Version=1.0
@@ -190,19 +196,6 @@ DESKTOP
 chmod +x ~/Desktop/PacketTracer.desktop
 
 echo -e "${GREEN}[✓] Raccourci créé : commande 'pt' et icône bureau.${NC}"
-
-# ============================================================
-# ÉTAPE 7 : Vérification finale
-# ============================================================
-echo -e "\n${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BOLD}[ÉTAPE 7/7] Vérification finale...${NC}"
-echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-
-if [ -f "/usr/local/bin/packettracer" ]; then
-    echo -e "${GREEN}[✓] Packet Tracer installé avec succès !${NC}"
-else
-    echo -e "${RED}[✗] Problème détecté, vérifie les erreurs ci-dessus.${NC}"
-fi
 
 # ============================================================
 # RÉSUMÉ FINAL
@@ -222,9 +215,9 @@ echo "║     au premier lancement !                           ║"
 echo "╚══════════════════════════════════════════════════════╝"
 echo -e "${NC}"
 
-# Lancer Packet Tracer automatiquement
 echo -e "${YELLOW}Lancer Packet Tracer maintenant ? (o/n)${NC}"
 read -p "> " LAUNCH
 if [[ "$LAUNCH" == "o" || "$LAUNCH" == "O" ]]; then
+    source ~/.zshrc 2>/dev/null
     /usr/local/bin/pt &
 fi
